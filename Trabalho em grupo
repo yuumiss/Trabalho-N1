@@ -1,0 +1,330 @@
+DROP DATABASE IF EXISTS biblioteca;
+CREATE DATABASE biblioteca
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE biblioteca;
+
+-- Configurações do MySQL
+SET sql_mode = 'STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO';
+SET default_storage_engine = InnoDB;
+
+
+CREATE TABLE categoria (
+    id_categoria INT AUTO_INCREMENT PRIMARY KEY,
+    nome_categoria VARCHAR(50) NOT NULL UNIQUE,
+    descricao TEXT,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+
+CREATE TABLE autor (
+    id_autor INT AUTO_INCREMENT PRIMARY KEY,
+    nome_autor VARCHAR(100) NOT NULL,
+    nacionalidade VARCHAR(50),
+    data_nascimento DATE,
+    biografia TEXT,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_nome_autor (nome_autor)
+) ENGINE=InnoDB;
+
+
+CREATE TABLE livro (
+    id_livro INT AUTO_INCREMENT PRIMARY KEY,
+    titulo VARCHAR(200) NOT NULL,
+    isbn VARCHAR(20) UNIQUE,
+    ano_publicacao INT,
+    editora VARCHAR(100),
+    num_paginas INT CHECK (num_paginas > 0),
+    id_categoria INT NOT NULL,
+    sinopse TEXT,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_categoria) REFERENCES categoria(id_categoria) ON DELETE RESTRICT,
+    INDEX idx_titulo (titulo),
+    INDEX idx_isbn (isbn),
+    INDEX idx_ano_publicacao (ano_publicacao)
+) ENGINE=InnoDB;
+
+
+CREATE TABLE livro_autor (
+    id_livro INT,
+    id_autor INT,
+    PRIMARY KEY (id_livro, id_autor),
+    FOREIGN KEY (id_livro) REFERENCES livro(id_livro) ON DELETE CASCADE,
+    FOREIGN KEY (id_autor) REFERENCES autor(id_autor) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+
+CREATE TABLE usuario (
+    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+    nome_usuario VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    telefone VARCHAR(20),
+    endereco VARCHAR(200),
+    data_cadastro DATE NOT NULL DEFAULT (CURRENT_DATE),
+    status_usuario ENUM('ATIVO', 'INATIVO') DEFAULT 'ATIVO',
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_email (email),
+    INDEX idx_nome_usuario (nome_usuario)
+) ENGINE=InnoDB;
+
+
+CREATE TABLE exemplar (
+    id_exemplar INT AUTO_INCREMENT PRIMARY KEY,
+    id_livro INT NOT NULL,
+    codigo_barras VARCHAR(20) NOT NULL UNIQUE,
+    status_exemplar ENUM('DISPONIVEL', 'EMPRESTADO', 'MANUTENCAO') DEFAULT 'DISPONIVEL',
+    localizacao VARCHAR(50),
+    data_aquisicao DATE DEFAULT (CURRENT_DATE),
+    observacoes TEXT,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_livro) REFERENCES livro(id_livro) ON DELETE CASCADE,
+    INDEX idx_codigo_barras (codigo_barras),
+    INDEX idx_status_exemplar (status_exemplar)
+) ENGINE=InnoDB;
+
+
+CREATE TABLE emprestimo (
+    id_emprestimo INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    id_exemplar INT NOT NULL,
+    data_emprestimo DATE NOT NULL DEFAULT (CURRENT_DATE),
+    data_prevista_devolucao DATE NOT NULL,
+    data_devolucao DATE NULL,
+    valor_multa DECIMAL(10,2) DEFAULT 0.00,
+    status_emprestimo ENUM('ATIVO', 'DEVOLVIDO', 'ATRASADO') DEFAULT 'ATIVO',
+    observacoes TEXT,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario) ON DELETE RESTRICT,
+    FOREIGN KEY (id_exemplar) REFERENCES exemplar(id_exemplar) ON DELETE RESTRICT,
+    INDEX idx_data_emprestimo (data_emprestimo),
+    INDEX idx_status_emprestimo (status_emprestimo),
+    INDEX idx_data_devolucao (data_devolucao)
+) ENGINE=InnoDB;
+
+
+INSERT INTO categoria (nome_categoria, descricao) VALUES
+('Ficção Científica', 'Livros de ficção científica e futurismo'),
+('Romance', 'Romances e literatura romântica'),
+('Mistério', 'Livros de mistério e suspense'),
+('Biografia', 'Biografias e autobiografias'),
+('História', 'Livros sobre história mundial e brasileira'),
+('Tecnologia', 'Livros sobre programação, TI e tecnologia'),
+('Autoajuda', 'Livros de desenvolvimento pessoal'),
+('Fantasia', 'Livros de fantasia e aventura');
+
+
+INSERT INTO autor (nome_autor, nacionalidade, data_nascimento, biografia) VALUES
+('Isaac Asimov', 'Americano', '1920-01-02', 'Escritor e professor de bioquímica conhecido por suas obras de ficção científica'),
+('Agatha Christie', 'Britânica', '1890-09-15', 'Escritora britânica conhecida por seus romances policiais'),
+('J.K. Rowling', 'Britânica', '1965-07-31', 'Autora da série Harry Potter'),
+('Stephen King', 'Americano', '1947-09-21', 'Autor de horror, ficção científica e fantasia'),
+('Machado de Assis', 'Brasileiro', '1839-06-21', 'Escritor brasileiro considerado um dos maiores da literatura nacional'),
+('Clean Code', 'Americano', '1952-12-05', 'Programador e autor de livros sobre desenvolvimento de software'),
+('Dale Carnegie', 'Americano', '1888-11-24', 'Escritor e palestrante sobre desenvolvimento pessoal'),
+('George R.R. Martin', 'Americano', '1948-09-20', 'Autor da série As Crônicas de Gelo e Fogo');
+
+
+INSERT INTO livro (titulo, isbn, ano_publicacao, editora, num_paginas, id_categoria, sinopse) VALUES
+('Fundação', '978-0553293357', 1951, 'Bantam Spectra', 244, 1, 'Primeiro livro da série Fundação de Isaac Asimov'),
+('Assassinato no Expresso do Oriente', '978-0062693662', 1934, 'William Morrow', 256, 3, 'Clássico mistério de Agatha Christie'),
+('Harry Potter e a Pedra Filosofal', '978-8532511010', 1997, 'Rocco', 223, 8, 'Primeiro livro da série Harry Potter'),
+('O Iluminado', '978-8560280803', 1977, 'Suma', 659, 3, 'Romance de terror de Stephen King'),
+('Dom Casmurro', '978-8525406265', 1899, 'Globo Livros', 176, 2, 'Clássico da literatura brasileira'),
+('Código Limpo', '978-8576082675', 2008, 'Alta Books', 425, 6, 'Habilidades práticas do Agile Software'),
+('Como Fazer Amigos e Influenciar Pessoas', '978-8504018028', 1936, 'Companhia Editora Nacional', 312, 7, 'Clássico sobre relacionamentos interpessoais'),
+('A Guerra dos Tronos', '978-8544102490', 1996, 'Suma', 694, 8, 'Primeiro livro de As Crônicas de Gelo e Fogo');
+
+
+INSERT INTO livro_autor (id_livro, id_autor) VALUES
+(1, 1), -- Fundação - Isaac Asimov
+(2, 2), -- Assassinato no Expresso do Oriente - Agatha Christie
+(3, 3), -- Harry Potter - J.K. Rowling
+(4, 4), -- O Iluminado - Stephen King
+(5, 5), -- Dom Casmurro - Machado de Assis
+(6, 6), -- Código Limpo - Robert C. Martin
+(7, 7), -- Como Fazer Amigos - Dale Carnegie
+(8, 8); -- A Guerra dos Tronos - George R.R. Martin
+
+
+INSERT INTO usuario (nome_usuario, email, telefone, endereco, status_usuario) VALUES
+('João Silva', 'joao.silva@email.com', '(11) 99999-1111', 'Rua A, 123 - São Paulo/SP', 'ATIVO'),
+('Maria Santos', 'maria.santos@email.com', '(11) 99999-2222', 'Rua B, 456 - São Paulo/SP', 'ATIVO'),
+('Pedro Oliveira', 'pedro.oliveira@email.com', '(11) 99999-3333', 'Rua C, 789 - São Paulo/SP', 'ATIVO'),
+('Ana Costa', 'ana.costa@email.com', '(11) 99999-4444', 'Rua D, 101 - São Paulo/SP', 'ATIVO'),
+('Carlos Souza', 'carlos.souza@email.com', '(11) 99999-5555', 'Rua E, 202 - São Paulo/SP', 'INATIVO');
+
+
+INSERT INTO exemplar (id_livro, codigo_barras, status_exemplar, localizacao) VALUES
+(1, 'LIB001001', 'DISPONIVEL', 'Estante A1-Ficção'),
+(1, 'LIB001002', 'EMPRESTADO', 'Estante A1-Ficção'),
+(2, 'LIB002001', 'DISPONIVEL', 'Estante B2-Mistério'),
+(3, 'LIB003001', 'DISPONIVEL', 'Estante C3-Fantasia'),
+(3, 'LIB003002', 'DISPONIVEL', 'Estante C3-Fantasia'),
+(4, 'LIB004001', 'MANUTENCAO', 'Depósito'),
+(5, 'LIB005001', 'DISPONIVEL', 'Estante D4-Clássicos'),
+(6, 'LIB006001', 'EMPRESTADO', 'Estante E5-Tecnologia'),
+(7, 'LIB007001', 'DISPONIVEL', 'Estante F6-Autoajuda'),
+(8, 'LIB008001', 'DISPONIVEL', 'Estante C3-Fantasia');
+
+
+INSERT INTO emprestimo (id_usuario, id_exemplar, data_emprestimo, data_prevista_devolucao, data_devolucao, status_emprestimo, valor_multa) VALUES
+(1, 2, '2024-09-01', '2024-09-16', '2024-09-15', 'DEVOLVIDO', 0.00),
+(2, 8, '2024-09-10', '2024-09-25', NULL, 'ATIVO', 0.00),
+(3, 2, '2024-09-20', '2024-10-05', NULL, 'ATIVO', 0.00),
+(1, 4, '2024-08-15', '2024-08-30', '2024-09-05', 'DEVOLVIDO', 6.00),
+(4, 6, '2024-09-05', '2024-09-20', NULL, 'ATRASADO', 7.00);
+
+
+SELECT 
+    l.titulo,
+    l.isbn,
+    l.ano_publicacao,
+    l.editora,
+    GROUP_CONCAT(a.nome_autor SEPARATOR ', ') as autores,
+    c.nome_categoria
+FROM livro l
+JOIN categoria c ON l.id_categoria = c.id_categoria
+JOIN livro_autor la ON l.id_livro = la.id_livro
+JOIN autor a ON la.id_autor = a.id_autor
+GROUP BY l.id_livro, l.titulo, l.isbn, l.ano_publicacao, l.editora, c.nome_categoria
+ORDER BY l.titulo;
+
+
+SELECT 
+    l.titulo,
+    l.isbn,
+    a.nome_autor,
+    e.codigo_barras,
+    e.localizacao
+FROM livro l
+JOIN exemplar e ON l.id_livro = e.id_livro
+JOIN livro_autor la ON l.id_livro = la.id_livro
+JOIN autor a ON la.id_autor = a.id_autor
+WHERE e.status_exemplar = 'DISPONIVEL'
+ORDER BY l.titulo;
+
+
+SELECT 
+    emp.id_emprestimo,
+    u.nome_usuario,
+    l.titulo,
+    emp.data_emprestimo,
+    emp.data_prevista_devolucao,
+    DATEDIFF(CURDATE(), emp.data_prevista_devolucao) as dias_atraso,
+    emp.status_emprestimo
+FROM emprestimo emp
+JOIN usuario u ON emp.id_usuario = u.id_usuario
+JOIN exemplar ex ON emp.id_exemplar = ex.id_exemplar
+JOIN livro l ON ex.id_livro = l.id_livro
+WHERE emp.status_emprestimo IN ('ATIVO', 'ATRASADO')
+ORDER BY emp.data_emprestimo DESC;
+
+
+SELECT 
+    u.nome_usuario,
+    COUNT(emp.id_emprestimo) as total_emprestimos,
+    SUM(CASE WHEN emp.status_emprestimo = 'ATIVO' THEN 1 ELSE 0 END) as emprestimos_ativos,
+    SUM(emp.valor_multa) as total_multas
+FROM usuario u
+LEFT JOIN emprestimo emp ON u.id_usuario = emp.id_usuario
+GROUP BY u.id_usuario, u.nome_usuario
+ORDER BY total_emprestimos DESC;
+
+
+SELECT 
+    l.titulo,
+    a.nome_autor,
+    COUNT(emp.id_emprestimo) as total_emprestimos
+FROM livro l
+JOIN livro_autor la ON l.id_livro = la.id_livro
+JOIN autor a ON la.id_autor = a.id_autor
+JOIN exemplar ex ON l.id_livro = ex.id_livro
+JOIN emprestimo emp ON ex.id_exemplar = emp.id_exemplar
+GROUP BY l.id_livro, l.titulo, a.nome_autor
+ORDER BY total_emprestimos DESC;
+
+
+SELECT 
+    l.titulo,
+    COUNT(ex.id_exemplar) as total_exemplares,
+    SUM(CASE WHEN ex.status_exemplar = 'DISPONIVEL' THEN 1 ELSE 0 END) as exemplares_disponiveis,
+    SUM(CASE WHEN ex.status_exemplar = 'EMPRESTADO' THEN 1 ELSE 0 END) as exemplares_emprestados
+FROM livro l
+LEFT JOIN exemplar ex ON l.id_livro = ex.id_livro
+WHERE l.titulo LIKE '%Harry Potter%'
+GROUP BY l.id_livro, l.titulo;
+
+
+UPDATE emprestimo 
+SET 
+    data_devolucao = CURDATE(),
+    status_emprestimo = 'DEVOLVIDO'
+WHERE id_emprestimo = 2;
+
+UPDATE exemplar 
+SET status_exemplar = 'DISPONIVEL' 
+WHERE id_exemplar = (
+    SELECT id_exemplar FROM emprestimo WHERE id_emprestimo = 2
+);
+
+
+UPDATE emprestimo 
+SET status_emprestimo = 'ATRASADO',
+    valor_multa = DATEDIFF(CURDATE(), data_prevista_devolucao) * 1.00
+WHERE status_emprestimo = 'ATIVO' 
+    AND data_prevista_devolucao < CURDATE();
+
+
+UPDATE usuario 
+SET status_usuario = 'INATIVO' 
+WHERE id_usuario = 5;
+
+
+UPDATE exemplar 
+SET localizacao = 'Estante A2-Ficção Revisada',
+    observacoes = 'Exemplar reorganizado na reforma da biblioteca'
+WHERE id_exemplar = 1;
+
+
+UPDATE livro 
+SET 
+    editora = 'Editora Globo Livros - Nova Edição',
+    num_paginas = 180,
+    sinopse = 'Edição revisada do clássico de Machado de Assis com notas explicativas'
+WHERE id_livro = 5;
+
+
+
+SELECT * FROM emprestimo WHERE id_emprestimo = 2;
+
+
+SELECT 
+    emp.id_emprestimo,
+    u.nome_usuario,
+    l.titulo,
+    emp.data_prevista_devolucao,
+    emp.valor_multa,
+    emp.status_emprestimo
+FROM emprestimo emp
+JOIN usuario u ON emp.id_usuario = u.id_usuario
+JOIN exemplar ex ON emp.id_exemplar = ex.id_exemplar
+JOIN livro l ON ex.id_livro = l.id_livro
+WHERE emp.status_emprestimo = 'ATRASADO';
+
+
+SELECT * FROM usuario WHERE status_usuario = 'INATIVO';
+
+
+SELECT 
+    'Total de Livros' as Metrica, COUNT(*) as Valor FROM livro
+UNION ALL
+SELECT 'Total de Autores', COUNT(*) FROM autor
+UNION ALL
+SELECT 'Total de Exemplares', COUNT(*) FROM exemplar
+UNION ALL
+SELECT 'Total de Usuários Ativos', COUNT(*) FROM usuario WHERE status_usuario = 'ATIVO'
+UNION ALL
+SELECT 'Empréstimos Ativos', COUNT(*) FROM emprestimo WHERE status_emprestimo = 'ATIVO'
+UNION ALL
+SELECT 'Total de Multas Pendentes', CAST(SUM(valor_multa) AS CHAR) FROM emprestimo WHERE status_emprestimo IN ('ATIVO', 'ATRASADO') AND valor_multa > 0;
